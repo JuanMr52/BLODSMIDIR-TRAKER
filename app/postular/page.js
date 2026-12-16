@@ -62,19 +62,19 @@ export default function Postular() {
     </label>
   );
 
+  const c = (v) => new Intl.NumberFormat("es", { notation: "compact", maximumFractionDigits: 1 }).format(v || 0);
   const filas = p && [
-    ["Quién te reclutó / cómo conociste el gremio", f.reclutador],
-    ["Horario habitual de juego", f.horario],
-    ["Tiempo jugando Albion", f.tiempo],
+    ["Quién te reclutó", f.reclutador],
+    ["Horario de juego", f.horario],
+    ["Tiempo en Albion", f.tiempo],
     ["Gremios anteriores", f.anteriores],
-    ["Experiencia en PvP", f.nivel],
-    ["Contenidos que has jugado", f.contenidos.join(", ")],
-    ["Principal · PvE", f.pveP], ["Principal · PvP", f.pvpP],
-    ["Secundaria · PvE", f.pveS], ["Secundaria · PvP", f.pvpS],
-    ["Contenido que le interesa", f.interes],
+    ["Experiencia PvP", f.nivel],
     ["Micrófono", f.mic],
-    ["Qué espera encontrar en BLODSMIDIR", f.espera],
-    ["Información adicional", f.extra],
+    ["Principal PvE", f.pveP],
+    ["Principal PvP", f.pvpP],
+    ["Contenidos jugados", f.contenidos.join(", "), true],
+    ["Le interesa jugar", f.interes, true],
+    ["Espera de BLODSMIDIR", f.espera, true],
   ];
 
   const texto = () => p && `INFORMACION RECLUTAMIENTO:
@@ -95,17 +95,11 @@ ESPECIALIZACIÓN
 Rol y arma principal:
 -PvE: ${f.pveP || "-"}
 -PvP: ${f.pvpP || "-"}
-Rol y arma secundaria:
--PvE: ${f.pveS || "-"}
--PvP: ${f.pvpS || "-"}
 
 DISPONIBILIDAD Y OBJETIVOS
 ¿Qué contenido te interesa jugar? ${f.interes || "-"}
 ¿Tienes micrófono? ${f.mic || "-"}
-¿Qué esperas encontrar en BLODSMIDIR? ${f.espera || "-"}
-
-INFORMACIÓN ADICIONAL
-${f.extra || "-"}`;
+¿Qué esperas encontrar en BLODSMIDIR? ${f.espera || "-"}`;
 
   async function copiar() {
     await navigator.clipboard.writeText(texto());
@@ -135,6 +129,21 @@ ${f.extra || "-"}`;
 .sparks circle{fill:#d8845f;opacity:0;animation:spark .5s ease-out forwards}
 @keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .skip{background:none;border:1px solid #4a2a2b;color:var(--mut);font-weight:400;padding:8px 16px}
+.ficha{max-width:520px;margin:12px auto;padding:14px;border-color:#4a2224;background:linear-gradient(180deg,#1b0f0f,#120a0a)}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fh b{font-size:1.25rem}.fh small{color:var(--mut);font-size:.68rem;text-align:right}
+.fid{color:var(--mut);font-size:.62rem;word-break:break-all;margin:2px 0 10px}
+.fs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.fs div{background:#0b0505;border-radius:6px;padding:6px 8px;font-size:.66rem;color:var(--mut)}
+.fs div b{display:block;color:var(--tx);font-size:.95rem;margin-top:2px}
+.fs .t{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:.8rem}
+.fs .t b{font-size:1.2rem;margin:0}
+.fw{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:.7rem;color:var(--mut)}
+.fw img{width:30px;height:30px;vertical-align:middle;margin-right:2px}
+.fa{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;border-top:1px solid var(--line);padding-top:10px}
+.cell small{display:block;color:var(--mut);font-size:.64rem}
+.cell b{font-size:.82rem;font-weight:600;word-break:break-word}
+.cell.wide{grid-column:1/-1}
 @media (prefers-reduced-motion:reduce){.hammer.go{animation:none}.sparks circle{display:none}}`}</style>
 
       {intro !== "off" && (
@@ -162,6 +171,7 @@ ${f.extra || "-"}`;
         </div>
       )}
 
+      {!ficha && (<>
       <h1>Postularme a Bloodsmidir<small>Busca tu nombre, completa tus datos y sube la captura de tu ficha al canal de postulaciones</small></h1>
 
       <h2>1. Tu personaje</h2>
@@ -170,6 +180,7 @@ ${f.extra || "-"}`;
         <button disabled={busy || !q.trim()}>{busy ? "Buscando…" : "Buscar"}</button>
       </form>
       {err && <p className="mut">{err}</p>}
+      </>)}
 
       {p && !ficha && (
         <>
@@ -193,32 +204,38 @@ ${f.extra || "-"}`;
           <h2>3. Especialización</h2>
           {T("pveP", "Rol y arma principal · PvE")}
           {T("pvpP", "Rol y arma principal · PvP")}
-          {T("pveS", "Rol y arma secundaria · PvE")}
-          {T("pvpS", "Rol y arma secundaria · PvP")}
           <h2>4. Disponibilidad y objetivos</h2>
           {T("interes", "¿Qué contenido te interesa jugar?")}
           {T("mic", "¿Tienes micrófono?")}
           {T("espera", "¿Qué esperas encontrar en BLODSMIDIR?", true)}
-          {T("extra", "¿Algo más que quieras contarnos?", true)}
           <div className="btns"><button onClick={() => { setFicha(true); window.scrollTo(0, 0); }}>Generar mi ficha</button></div>
         </>
       )}
 
       {p && ficha && (
         <>
-          <p className="mut">Toma captura de esta ficha y súbela al canal de postulaciones.</p>
           <div className="card ficha">
-            <h3 style={{ margin: 0 }}>{p.name} <span className="tag">{p.role}</span></h3>
-            <div className="mut" style={{ fontSize: ".8rem", wordBreak: "break-all" }}>ID {p.id} · Datos verificados en Albion el {new Date().toLocaleString("es")}</div>
-            <div className="grid">
-              <div>Total<b>{n(p.fame.total)}</b></div><div>PvP<b>{n(p.fame.pvp)}</b></div>
-              <div>PvE<b>{n(p.fame.pve)}</b></div><div>Recolección<b>{n(p.fame.gathering)}</b></div>
-              <div>Crafteo<b>{n(p.fame.crafting)}</b></div>
+            <div className="fh">
+              <div><b>{p.name}</b> <span className="tag">Detectado: {p.role}</span></div>
+              <small>BLODSMIDIR · Solicitud</small>
             </div>
-            <div>{p.weapons.map((w) => <span key={w.type} style={{ marginRight: 10 }}><img className="w" src={ico(w.type)} alt="" />×{w.count}</span>)}</div>
-            <dl>{filas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "-"}</dd></div>)}</dl>
+            <div className="fid">ID {p.id} · Verificado en Albion el {new Date().toLocaleDateString("es")}</div>
+            <div className="fs">
+              <div className="t"><span>Fama total</span><b>{n(p.fame.total)}</b></div>
+              <div>PvP<b>{c(p.fame.pvp)}</b></div>
+              <div>PvE<b>{c(p.fame.pve)}</b></div>
+              <div>Recolección<b>{c(p.fame.gathering)}</b></div>
+              <div>Crafteo<b>{c(p.fame.crafting)}</b></div>
+            </div>
+            <div className="fw">{p.weapons.map((w) => <span key={w.type}><img src={ico(w.type)} alt="" />×{w.count}</span>)}</div>
+            <div className="fa">
+              {filas.map(([k, v, wide]) => (
+                <div key={k} className={"cell" + (wide ? " wide" : "")}><small>{k}</small><b>{v || "-"}</b></div>
+              ))}
+            </div>
           </div>
-          <div className="btns">
+          <p className="mut" style={{ textAlign: "center", fontSize: ".85rem" }}>Toma captura de la ficha y súbela al canal de postulaciones.</p>
+          <div className="btns" style={{ justifyContent: "center" }}>
             <button className="sec" onClick={() => setFicha(false)}>Editar</button>
             <button onClick={copiar}>{copiado ? "Copiado" : "Copiar como texto"}</button>
           </div>
