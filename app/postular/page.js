@@ -1,39 +1,11 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 
 const ico = (t) => `https://render.albiononline.com/v1/item/${t}.png?size=64`;
 const n = (v) => Number(v || 0).toLocaleString("es");
 const CONTENIDOS = ["Small Scale", "ZvZ", "Ganking", "Hellgates", "Mists", "PvE", "Grupales", "Estáticas"];
 const NIVELES = ["Principiante", "Intermedio", "Avanzado"];
 const NAME = "BLODSMIDIR";
-// "Tink" metálico limpio: parciales inarmónicos de barra de metal + clic de impacto + golpe grave suave
-function tink(ctx, i = 0) {
-  const t = ctx.currentTime;
-  const comp = ctx.createDynamicsCompressor();
-  const master = ctx.createGain();
-  master.gain.value = 0.2;
-  master.connect(comp); comp.connect(ctx.destination);
-  const base = 1150 + (i % 3) * 70;
-  [[1, 1], [2.76, 0.5], [5.4, 0.26], [8.93, 0.12]].forEach(([r, a], k) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sine"; o.frequency.value = base * r;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(a, t + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6 / (1 + k * 0.7));
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.7);
-  });
-  const len = Math.floor(ctx.sampleRate * 0.025);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-  for (let j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / len);
-  const nz = ctx.createBufferSource(); nz.buffer = buf;
-  const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500;
-  const ng = ctx.createGain(); ng.gain.value = 0.45;
-  nz.connect(hp); hp.connect(ng); ng.connect(master); nz.start(t);
-  const th = ctx.createOscillator(), tg = ctx.createGain();
-  th.type = "sine"; th.frequency.setValueAtTime(190, t); th.frequency.exponentialRampToValueAtTime(90, t + 0.09);
-  tg.gain.setValueAtTime(0.35, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-  th.connect(tg); tg.connect(master); th.start(t); th.stop(t + 0.12);
-}
 const SP = [[-46,-30],[-30,-44],[-12,-52],[8,-48],[26,-40],[44,-26],[-54,-8],[54,-10]];
 
 export default function Postular() {
@@ -49,24 +21,9 @@ export default function Postular() {
   const [intro, setIntro] = useState("on"); // on | out | off
   const [strikes, setStrikes] = useState(0);
   const [started, setStarted] = useState(false);
-  const [sound, setSound] = useState(false);
-  const ac = useRef(null);
-  const soundRef = useRef(false);
-  const toggleSound = () => {
-    if (sound) { soundRef.current = false; setSound(false); return; }
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!ac.current) ac.current = new Ctx();
-    ac.current.resume().then(() => { soundRef.current = true; setSound(true); tink(ac.current); });
-  };
   useEffect(() => {
     if (intro !== "on") return;
     setStarted(true);
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx && !ac.current) ac.current = new Ctx();
-      if (ac.current && ac.current.state === "running") { soundRef.current = true; setSound(true); }
-    } catch {}
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setStrikes(NAME.length);
       const t = setTimeout(() => setIntro("out"), 1000);
@@ -75,7 +32,6 @@ export default function Postular() {
     let i = 0, iv, fin;
     const tick = () => {
       i++; setStrikes(i);
-      if (soundRef.current && ac.current) tink(ac.current, i);
       if (i >= NAME.length) { clearInterval(iv); fin = setTimeout(() => setIntro("out"), 1200); }
     };
     const t0 = setTimeout(() => { tick(); iv = setInterval(tick, 600); }, 420);
@@ -172,7 +128,6 @@ DISPONIBILIDAD Y OBJETIVOS
 @keyframes flash{0%{opacity:.9}100%{opacity:0}}
 .sparks circle{fill:#d8845f;opacity:0;animation:spark .5s ease-out forwards}
 @keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-.skip.snd{border-color:#8f2a2e;color:var(--tx)}
 .skip{background:none;border:1px solid #4a2a2b;color:var(--mut);font-weight:400;padding:8px 16px}
 .ficha{max-width:520px;margin:12px auto;padding:14px;border-color:#4a2224;background:linear-gradient(180deg,#1b0f0f,#120a0a)}
 .fh{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -212,10 +167,7 @@ DISPONIBILIDAD Y OBJETIVOS
               </g>
             )}
           </svg>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className={"skip" + (sound ? "" : " snd")} onClick={toggleSound}>{sound ? "Sonido activado" : "Activar sonido"}</button>
-            <button className="skip" onClick={() => setIntro("out")}>Saltar</button>
-          </div>
+          <button className="skip" onClick={() => setIntro("out")}>Saltar</button>
         </div>
       )}
 
